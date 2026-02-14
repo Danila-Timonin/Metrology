@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     // UI элементы
     private lateinit var chart: BarChart
-    private lateinit var currentSensorValueTextView: TextView  // НОВЫЙ отдельный TextView
+    private lateinit var currentSensorValueTextView: TextView  // отдельный TextView
     private lateinit var meanTextView: TextView
     private lateinit var stdDevTextView: TextView
     private lateinit var nEditText: EditText
@@ -127,7 +127,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 }
             }
 
-            // Обновляем ТОЛЬКО currentSensorValueTextView
             runOnUiThread {
                 currentSensorValueTextView.text = """
                     X: ${"%.1f".format(lastX)} мкТл
@@ -227,11 +226,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun updateChart(data: List<Int>) {
-        val n = data.size.toFloat()
+        // Считаем частоту каждого значения (количество вхождений)
         val frequencyMap = data.groupingBy { it }.eachCount()
 
+        // Используем абсолютную частоту (frequency), а не относительную (frequency/n)
         val entries = frequencyMap.map { (value, frequency) ->
-            BarEntry(value.toFloat(), frequency.toFloat() / n)
+            BarEntry(value.toFloat(), frequency.toFloat())  // ← Убрали деление на n
         }
 
         val dataSet = BarDataSet(entries, "Распределение модуля магнитного поля (мкТл)")
@@ -248,15 +248,17 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         xAxis.granularity = 1f
         xAxis.textColor = android.graphics.Color.WHITE
         xAxis.axisLineColor = android.graphics.Color.WHITE
+        xAxis.labelCount = 10
 
         val yAxis = chart.axisLeft
-        yAxis.granularity = 0.05f
+        yAxis.granularity = 1f  // Теперь шаг 1 (было 0.05f)
         yAxis.textColor = android.graphics.Color.WHITE
         yAxis.axisLineColor = android.graphics.Color.WHITE
         yAxis.axisMinimum = 0f
+        // Убираем процентный форматтер
         yAxis.valueFormatter = object : ValueFormatter() {
             override fun getFormattedValue(value: Float): String {
-                return "${(value * 100).roundToInt()}%"
+                return value.toInt().toString()  // Просто целое число
             }
         }
 
